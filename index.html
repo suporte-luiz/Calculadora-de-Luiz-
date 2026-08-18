@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculadora Retro</title>
+  <style>
+    /* Estilos Globais & Reset */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Courier New', Courier, monospace;
+    }
+
+    body {
+      background-color: #120826;
+      background-image: radial-gradient(#2a144e 15%, transparent 16%);
+      background-size: 20px 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    /* Container da Calculadora (Gabinete Retro) */
+    .calculator {
+      background: linear-gradient(145deg, #2d1b4e, #1c0d35);
+      border: 4px solid #ff007f;
+      border-radius: 20px;
+      padding: 25px;
+      width: 100%;
+      max-width: 360px;
+      box-shadow: 0 0 20px rgba(255, 0, 127, 0.4), inset 0 0 15px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Tela / Display LCD Retro */
+    .display-container {
+      background-color: #0d1b1e;
+      border: 3px solid #00f3ff;
+      border-radius: 10px;
+      padding: 15px;
+      margin-bottom: 25px;
+      box-shadow: inset 0 0 10px rgba(0, 243, 255, 0.3);
+      text-align: right;
+    }
+
+    .previous-operand {
+      color: rgba(0, 243, 255, 0.6);
+      font-size: 0.9rem;
+      min-height: 1.2rem;
+      overflow: hidden;
+    }
+
+    .current-operand {
+      color: #00f3ff;
+      font-size: 2.2rem;
+      font-weight: bold;
+      text-shadow: 0 0 8px rgba(0, 243, 255, 0.8);
+      word-wrap: break-word;
+      word-break: break-all;
+      min-height: 2.6rem;
+    }
+
+    /* Grade de Botões */
+    .buttons-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    /* Estilo dos Botões */
+    button {
+      background: #25133a;
+      border: 2px solid #ff007f;
+      border-radius: 10px;
+      color: #fff;
+      font-size: 1.2rem;
+      font-weight: bold;
+      padding: 15px 0;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #99004d;
+      transition: all 0.1s ease;
+      user-select: none;
+    }
+
+    button:active {
+      transform: translateY(4px);
+      box-shadow: 0 0 0 #99004d;
+    }
+
+    /* Botões Especiais */
+    button.operator {
+      border-color: #00f3ff;
+      color: #00f3ff;
+      box-shadow: 0 4px 0 #008b94;
+    }
+
+    button.operator:active {
+      box-shadow: 0 0 0 #008b94;
+    }
+
+    button.action {
+      border-color: #ffb703;
+      color: #ffb703;
+      box-shadow: 0 4px 0 #b38000;
+    }
+
+    button.action:active {
+      box-shadow: 0 0 0 #b38000;
+    }
+
+    button.equals {
+      grid-column: span 2;
+      background: #ff007f;
+      border-color: #ff007f;
+      color: #fff;
+      box-shadow: 0 4px 0 #800040;
+      text-shadow: 0 0 5px #fff;
+    }
+
+    button.equals:active {
+      box-shadow: 0 0 0 #800040;
+    }
+
+    /* Ajustes para telas bem pequenas */
+    @media (max-width: 380px) {
+      .calculator {
+        padding: 15px;
+      }
+      .buttons-grid {
+        gap: 8px;
+      }
+      button {
+        padding: 12px 0;
+        font-size: 1rem;
+      }
+      .current-operand {
+        font-size: 1.8rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="calculator">
+    <div class="display-container">
+      <div id="previous-operand" class="previous-operand"></div>
+      <div id="current-operand" class="current-operand">0</div>
+    </div>
+
+    <div class="buttons-grid">
+      <button class="action" onclick="clearDisplay()">AC</button>
+      <button class="action" onclick="deleteNumber()">DEL</button>
+      <button class="operator" onclick="appendOperator('%')">%</button>
+      <button class="operator" onclick="appendOperator('/')">÷</button>
+
+      <button onclick="appendNumber('7')">7</button>
+      <button onclick="appendNumber('8')">8</button>
+      <button onclick="appendNumber('9')">9</button>
+      <button class="operator" onclick="appendOperator('*')">×</button>
+
+      <button onclick="appendNumber('4')">4</button>
+      <button onclick="appendNumber('5')">5</button>
+      <button onclick="appendNumber('6')">6</button>
+      <button class="operator" onclick="appendOperator('-')">-</button>
+
+      <button onclick="appendNumber('1')">1</button>
+      <button onclick="appendNumber('2')">2</button>
+      <button onclick="appendNumber('3')">3</button>
+      <button class="operator" onclick="appendOperator('+')">+</button>
+
+      <button onclick="appendNumber('0')">0</button>
+      <button onclick="appendNumber('.')">.</button>
+      <button class="equals" onclick="calculate()">=</button>
+    </div>
+  </div>
+
+  <script>
+    let currentInput = '0';
+    let previousInput = '';
+    let operation = null;
+
+    const currentOperandText = document.getElementById('current-operand');
+    const previousOperandText = document.getElementById('previous-operand');
+
+    function updateDisplay() {
+      currentOperandText.innerText = currentInput;
+      if (operation != null) {
+        previousOperandText.innerText = `${previousInput} ${operation.replace('*', '×').replace('/', '÷')}`;
+      } else {
+        previousOperandText.innerText = '';
+      }
+    }
+
+    function appendNumber(number) {
+      if (number === '.' && currentInput.includes('.')) return;
+      if (currentInput === '0' && number !== '.') {
+        currentInput = number;
+      } else {
+        currentInput += number;
+      }
+      updateDisplay();
+    }
+
+    function appendOperator(op) {
+      if (currentInput === '' && previousInput === '') return;
+      if (currentInput === '' && previousInput !== '') {
+        operation = op;
+        updateDisplay();
+        return;
+      }
+      if (previousInput !== '') {
+        calculate();
+      }
+      operation = op;
+      previousInput = currentInput;
+      currentInput = '';
+      updateDisplay();
+    }
+
+    function calculate() {
+      let computation;
+      const prev = parseFloat(previousInput);
+      const current = parseFloat(currentInput);
+
+      if (isNaN(prev) || isNaN(current)) return;
+
+      switch (operation) {
+        case '+':
+          computation = prev + current;
+          break;
+        case '-':
+          computation = prev - current;
+          break;
+        case '*':
+          computation = prev * current;
+          break;
+        case '/':
+          computation = current === 0 ? 'Erro' : prev / current;
+          break;
+        case '%':
+          computation = (prev * current) / 100;
+          break;
+        default:
+          return;
+      }
+
+      currentInput = computation.toString();
+      operation = null;
+      previousInput = '';
+      updateDisplay();
+    }
+
+    function clearDisplay() {
+      currentInput = '0';
+      previousInput = '';
+      operation = null;
+      updateDisplay();
+    }
+
+    function deleteNumber() {
+      if (currentInput.length === 1 || currentInput === 'Erro') {
+        currentInput = '0';
+      } else {
+        currentInput = currentInput.slice(0, -1);
+      }
+      updateDisplay();
+    }
+  </script>
+</body>
+</html>
